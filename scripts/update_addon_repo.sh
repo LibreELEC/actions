@@ -131,9 +131,11 @@ touch "${PATH_LOG}"
 mkdir -p "${PATH_TARGET}"
 
 # check for sha256sum - collect failures instead of posting one-per-file
-for PROJECT in "${PATH_STAGING}"/*.zip; do
+for PROJECT in "${PATH_STAGING}"*.zip; do
   cd "${PATH_STAGING}" || exit
-  if sha256sum --status -c "${PROJECT}.sha256" 2>&1; then
+  # no checksum yet: the upload is still in progress, leave it for the next run
+  [ -f "${PROJECT}.sha256" ] || continue
+  if sha256sum --status -c "${PROJECT}.sha256"; then
     continue
   else
     mv "${PROJECT}" "${PROJECT}"-ohohhhhh
@@ -142,7 +144,8 @@ for PROJECT in "${PATH_STAGING}"/*.zip; do
 done
 
 # rename and move files to files
-for PROJECT in "${PATH_STAGING}"/*.zip; do
+for PROJECT in "${PATH_STAGING}"*.zip; do
+  [ -f "${PROJECT}.sha256" ] || continue
   PROJECT="${PROJECT##*/}"
   # shellcheck disable=SC2034  # var1 documents the field layout; it is not used further
   var1=$(echo "${PROJECT}" | cut -d- -f1 )                             # 9.0
@@ -161,12 +164,12 @@ for PROJECT in "${PATH_STAGING}"/*.zip; do
 # addon folder structure
 # path-to-folder/Generic/x86_64/9.0/tools.ffmpeg-tools
   PATH_ADDON="${PATH_TARGET}/${var2}/${var3}/${var4}"
-  if [ -e "${PATH_ADDON}/${var5}" ]; then
-    continue
-  else
+  if [ ! -e "${PATH_ADDON}/${var5}" ]; then
     mkdir -p "${PATH_ADDON}"
-    unzip -qn "${PATH_STAGING}"/"${PROJECT}" -d "${PATH_ADDON}"
+    unzip -qn "${PATH_STAGING}${PROJECT}" -d "${PATH_ADDON}"
   fi
+  # processed: drop it from staging so a stale checksum cannot meet a rebuilt zip
+  rm -f "${PATH_STAGING}${PROJECT}" "${PATH_STAGING}${PROJECT}.sha256"
 done
 
 # rsync to repo folder
