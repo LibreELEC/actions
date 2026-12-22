@@ -247,7 +247,7 @@ jobs:
             text+="step [${step}/${total}] ${pkg}\n"
             if [ -f "${logfile}" ]; then
               logtail=$(tail -50 "${logfile}")
-              if echo "${logtail}" | grep -qE "^FAILED:|command not found"; then
+              if grep -qE "^FAILED:|command not found" <<< "${logtail}"; then
                 reason="BUILD"
               else
                 op=$(grep -oE "APPLY PATCH|CONFIGURE|CMAKE|UNPACK" "${logfile}" | tail -1)
